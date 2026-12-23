@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FORMEN, formNetz } from './formen.js';
 import { Weich, GEFUEHL } from './weich.js';
 import { weichMat, glasMat, leinwand, mats, Bau } from './bauen.js';
+import { Wachs } from './wachs.js';
 import { dekoNetz, STUECKE, stueckGeo, PASTELL } from './dinge.js';
 
 const V = new THREE.Vector3(), W = new THREE.Vector3(), O = new THREE.Object3D(), OBEN = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
@@ -10,18 +11,25 @@ const zufall = (s) => () => { s = (s * 16807) % 2147483647; return (s & 0xffffff
 const aussehen = {
   massiv: { rauh: 0.42, lack: 0.35, rand: 0.3 },
   clearwobbly: { rauh: 0.08, lack: 1, rand: 0.35, klar: 0.8 },
+  taba: { rauh: 0.1, lack: 1, rand: 0.5 },
+  haut_wasser: { rauh: 0.16, lack: 0.9, rand: 0.4, klar: 0.6 },
+  haut_knete: { rauh: 0.5, lack: 0.25, rand: 0.35 },
+  haut_orbeez: { rauh: 0.14, lack: 0.9, rand: 0.3, klar: 0.66 },
   clear: { rauh: 0.07, lack: 1, rand: 0.25, klar: 0.52 },
   cloud: { rauh: 0.95, lack: 0, rand: 0.42, korn: 0.85, kornGr: 30 },
   butter: { rauh: 0.52, lack: 0.22, rand: 0.32 },
 };
 /** Mischformen: Werte der Slime-Arten nach Anteil mischen */
 export function gemischt(tabelle, mix) { const o = {}, s = Object.values(mix).reduce((a, b) => a + b, 0) || 1; for (const [k, a] of Object.entries(mix)) for (const [e, v] of Object.entries(tabelle[k])) o[e] = (o[e] || 0) + (v * a) / s; return o; }
+const tunke = { flausch: { rauh: 1, lack: 0, rand: 0.6, korn: 0.5, kornGr: 34 }, schaum: { rauh: 0.92, lack: 0, rand: 0.45, korn: 0.55, kornGr: 15 } };
+const artVon = (r) => (r.typ === 'haut' ? 'haut_' + (r.kern || 'knete') : r.typ);
 const mixVon = (r) => r.mix || { [r.typ]: 1 };
-export const gefuehlVon = (r) => (r.art === 'slime' ? gemischt(GEFUEHL, mixVon(r)) : GEFUEHL[r.typ]);
+export const gefuehlVon = (r) => (r.art === 'slime' ? gemischt(GEFUEHL, mixVon(r)) : GEFUEHL[artVon(r)]);
 export function matVon(r) {
-  const a = r.art === 'slime' ? gemischt(aussehen, mixVon(r)) : aussehen[r.typ]; a.klar = a.klar || 0;
+  const a = r.art === 'slime' ? gemischt(aussehen, mixVon(r)) : { ...aussehen[artVon(r)], ...(tunke[r.tunke] || {}) }; a.klar = a.klar || 0;
   if (r.art === 'slime' && a.klar < 0.18) a.klar = 0;
-  return weichMat({ ...a, farbe: r.farbe, farbe2: r.farbe2 || r.farbe, marmor: r.marmor || 0, malen: r.typ === 'massiv', glitzer: r.glitzer || 0 });
+  const farbe = r.kern === 'wasser' ? '#' + new THREE.Color(r.farbe).lerp(new THREE.Color('#8fcaff'), 0.35).getHexString() : r.farbe;
+  return weichMat({ ...a, farbe, farbe2: r.farbe2 || farbe, marmor: r.marmor || 0, malen: r.typ === 'massiv', glitzer: r.glitzer || 0 });
 }
 export function malFarben(geo, r) {
   const p = geo.attributes.ruhe.array, n = p.length / 3, c = new Float32Array(n * 3).fill(1), g = new THREE.Color(r.farbe);
@@ -45,7 +53,9 @@ export class Teil {
     if (rezept.typ === 'massiv') malFarben(this.geo, rezept);
     this.mat = matVon(rezept); this.netz = new THREE.Mesh(this.geo, this.mat); this.netz.castShadow = true; this.netz.receiveShadow = this.mat.userData.u.uKlar.value === 0; this.netz.frustumCulled = !lebendig; this.netz.renderOrder = 3; this.g.add(this.netz);
     if (this.mat.transparent) { const h = this.mat.clone(); h.userData.u = this.mat.userData.u; h.onBeforeCompile = this.mat.onBeforeCompile; h.customProgramCacheKey = this.mat.customProgramCacheKey; h.side = THREE.BackSide; h.depthWrite = false; this.hinten = new THREE.Mesh(this.geo, h); this.hinten.renderOrder = 1; this.hinten.frustumCulled = !lebendig; this.g.add(this.hinten); }
-    if (rezept.aufdruck) this.aufdruck(rezept.aufdruck);
+    if (rezept.tunke === 'flausch') this.fell();
+    if (rezept.wachs) this.wachsDrauf();
+    if (rezept.aufdruck && !rezept.wachs) this.aufdruck(rezept.aufdruck);
     const z = zufall(7 + [...rezept.id || 'x'].reduce((a, c) => a + c.charCodeAt(0) * 31, 0));
     for (const f of rezept.fuellung || rezept.addins || []) this.stueckeRein(f.art, f.n, { z });
     if (!lebendig && this.stuecke.length) for (let i = 0; i < 50; i++) this.stueckSchritt(1 / 30);
@@ -53,6 +63,9 @@ export class Teil {
     for (const d of rezept.deko || []) this.dekoDrauf(d);
     this.geo.computeBoundingSphere();
   }
+  /** Flausch: ein paar dünne Härchen-Schichten übereinander */
+  fell() { this.felle = []; const L = this.lebendig ? 7 : 4; for (let i = 1; i <= L; i++) { const t = i / L, m = new THREE.MeshLambertMaterial({ color: new THREE.Color(this.r.farbe).lerp(new THREE.Color('#fff'), 0.12 + t * 0.3) }); m.onBeforeCompile = (s) => { s.vertexShader = 'attribute vec3 ruhe; varying vec3 vR;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vR = ruhe; transformed += objectNormal * ${(t * 0.11).toFixed(4)};`); s.fragmentShader = 'varying vec3 vR; float hh(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n vec3 q = vR * 34.; if (hh(floor(q)) < ${(0.12 + t * 0.6).toFixed(3)} || length(fract(q) - .5) > ${(0.8 - t * 0.35).toFixed(3)}) discard;`); }; m.customProgramCacheKey = () => 'fell' + L + i; const n = new THREE.Mesh(this.geo, m); n.frustumCulled = !this.lebendig; n.renderOrder = 3; this.felle.push(n); this.g.add(n); } }
+  wachsDrauf() { this.wachs?.weg(); this.wachs = new Wachs(this.geo, this.r.wachs, this.mat.transparent); this.g.add(this.wachs.netz); }
   unterkante() { let y = -this.F.box[1]; if (this.F.schnitt !== undefined) return this.F.schnitt; for (; y < 0; y += 0.02) for (let x = -1; x <= 1; x += 0.25) for (let z = -0.5; z <= 0.5; z += 0.25) if (this.F.f(x, y, z) < 0) return y; return y; }
   aufdruck(text) {
     const t = leinwand(512, 160, (g) => { g.fillStyle = '#e0709b'; g.font = '700 118px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 86, 480); });
@@ -69,7 +82,7 @@ export class Teil {
   }
   dekoOrt(e) { V.fromArray(e.d.p); if (this.form === 'imglas') { V.x *= 0.52; V.z *= 0.52; V.y = 2; } const a = this.geo.attributes.ruhe.array;
     if (this.form === 'imglas') { let b = 0, bw = -9; for (let i = 0; i < a.length; i += 3) { const s = a[i + 1] - 4 * Math.hypot(a[i] - V.x, a[i + 2] - V.z); if (s > bw) { bw = s; b = i / 3; } } e.i = b; e.rest = [0, 0, 0]; } else { e.i = this.nah(V); e.rest = [V.x - a[e.i * 3], V.y - a[e.i * 3 + 1], V.z - a[e.i * 3 + 2]]; } this.dekoStellen(e); }
-  dekoStellen(e) { const p = this.geo.attributes.position, n = this.geo.attributes.normal; W.fromBufferAttribute(n, e.i); e.m.position.fromBufferAttribute(p, e.i).add(V.fromArray(e.rest)).addScaledVector(W, -0.012); e.m.quaternion.setFromUnitVectors(OBEN, W); e.m.rotateY(e.d.w || 0); }
+  dekoStellen(e) { const p = this.geo.attributes.position, n = this.geo.attributes.normal; W.fromBufferAttribute(n, e.i); e.m.position.fromBufferAttribute(p, e.i).add(V.fromArray(e.rest)).addScaledVector(W, -0.012 + (this.wachs && this.wachs.netz.visible ? this.wachs.dick : 0) + (this.felle ? 0.05 : 0)); e.m.quaternion.setFromUnitVectors(OBEN, W); e.m.rotateY(e.d.w || 0); }
   dekoWeg(e) { this.g.remove(e.m); if (e.geo) e.geo.dispose(); this.dekos = this.dekos.filter((x) => x !== e); this.r.deko = this.r.deko.filter((x) => x !== e.d); if (e.geo && this.weich) this.weich.anhang = this.weich.anhang.filter((x) => x.geo !== e.geo); }
   sosse(d) {
     if (d.punkte.length < 2) d.punkte.push(d.punkte[0].map((v, i) => v + (i === 0 ? 0.03 : 0)));
@@ -119,8 +132,8 @@ export class Teil {
       else { O.position.copy(o.p); if (o.warte > 0) O.scale.setScalar(0.0001); if (fl && !o.frei) { const a = Math.max(0, o.p.y / fl.hoch) ** 1.5; O.position.x += fl.s.x * a; O.position.z += fl.s.z * a; O.position.y *= 1 - fl.q; for (const q of fl.finger.values()) { const e = Math.exp(-((o.p.x - q.x) ** 2 + (o.p.z - q.z) ** 2) / 0.3); O.position.addScaledVector(q.zug, e * 0.8); O.position.y += (Math.max(0.06, O.position.y * (1 - (q.tiefe || 0) / fl.hoch)) - O.position.y) * e; } } }
       O.updateMatrix(); g.m.setMatrixAt(i, O.matrix); }); g.m.instanceMatrix.needsUpdate = true; }
   }
-  schritt(dt) { if (!this.weich) return; this.weich.schritt(dt); if (this.stuecke.length) { this.stueckSchritt(Math.min(dt, 0.033)); this.stueckZeigen(); } for (const e of this.dekos) if (e.i !== undefined) this.dekoStellen(e); }
-  weg() { this.g.removeFromParent(); this.geo.dispose(); this.mat.dispose(); this.hinten?.material.dispose(); for (const s of this.stuecke) s.m.dispose(); for (const d of this.dekos) d.geo?.dispose(); }
+  schritt(dt) { if (!this.weich) return; this.weich.schritt(dt); if (this.wachs) { const n = this.wachs.schritt(dt, [...this.weich.finger.values()]); if (n) this.onRiss?.(n); } if (this.stuecke.length) { this.stueckSchritt(Math.min(dt, 0.033)); this.stueckZeigen(); } for (const e of this.dekos) if (e.i !== undefined) this.dekoStellen(e); }
+  weg() { this.g.removeFromParent(); this.geo.dispose(); this.mat.dispose(); this.hinten?.material.dispose(); this.wachs?.weg(); this.felle?.forEach((f) => f.material.dispose()); for (const s of this.stuecke) s.m.dispose(); for (const d of this.dekos) d.geo?.dispose(); }
 }
 /** Fassung fürs Regal: Squishy auf dem Tellerchen, Slime im Glas. Ungefähr 1 breit. */
 export function regalTeil(r) {

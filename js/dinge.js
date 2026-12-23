@@ -48,6 +48,7 @@ export const STUECKE = {
   streusel: { r: 0.045, n: 13, mat: weiss, g: () => new THREE.CapsuleGeometry(0.026, 0.095, 4, 8) },
   sternchen: { r: 0.08, n: 7, mat: weiss, g: () => mini('stern', 14).clone().scale(0.085, 0.085, 0.085) },
   herzchen: { r: 0.08, n: 7, mat: weiss, g: () => mini('herz', 14).clone().scale(0.085, 0.085, 0.085) },
+  orbeez: { r: 0.12, n: 34, mat: jelly, g: () => new THREE.SphereGeometry(0.125, 16, 12) },
   hasen: { r: 0.14, n: 2, mat: weiss, farben: ['#ffffff', '#ffd1e0'], g: () => mini('hase', 22).clone().translate(0, -1.1, 0).scale(0.125, 0.125, 0.125) },
   baeren: { r: 0.14, n: 2, mat: jelly, g: () => mini('baer', 22).clone().translate(0, -1, 0).scale(0.135, 0.135, 0.135) },
   lava: { r: 0.09, n: 8, mat: schaum, farben: ['#8d6fb8', '#ff8fb5', '#ffffff', '#b9a5f0'], g: () => { const g = new THREE.IcosahedronGeometry(0.095, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const s = 1 + 0.25 * Math.sin(p.getX(i) * 91 + p.getY(i) * 57 + p.getZ(i) * 73); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s); } g.computeVertexNormals(); return g; } },

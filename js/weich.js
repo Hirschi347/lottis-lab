@@ -8,6 +8,10 @@ import * as THREE from 'three';
 export const GEFUEHL = {
   massiv: { tief: 0.8, tau: 1.0, sofort: 0.28, radius: 0.36, feder: 130, daempf: 15, netz: 60, merk: 5, zurueck: 0.85, fliess: 0.6, wulst: 0.2, dehn: 0.42, griff: 0.7, wabbel: 95, wdaempf: 7, wstark: 0.5 },
   clearwobbly: { tief: 0.7, tau: 0.45, sofort: 0.4, radius: 0.42, feder: 120, daempf: 5, netz: 90, merk: 0, zurueck: 5, fliess: 0, wulst: 0.42, dehn: 0.6, griff: 0.85, wabbel: 75, wdaempf: 2.6, wstark: 1.2 },
+  taba: { tief: 0.5, tau: 0.7, sofort: 0.5, radius: 0.42, feder: 75, daempf: 3.2, netz: 80, merk: 0, zurueck: 5, fliess: 0, wulst: 0.35, dehn: 1.0, griff: 1.0, wabbel: 48, wdaempf: 1.9, wstark: 1.7 },
+  haut_wasser: { tief: 0.93, tau: 0.12, sofort: 0.8, radius: 0.5, feder: 190, daempf: 6, netz: 60, merk: 0, zurueck: 5, fliess: 0, wulst: 0.22, dehn: 0.5, griff: 0.8, wabbel: 120, wdaempf: 4, wstark: 0.4 },
+  haut_knete: { tief: 0.85, tau: 1.5, sofort: 0.16, radius: 0.42, feder: 120, daempf: 19, netz: 25, merk: 5, zurueck: 0.05, fliess: 0.3, wulst: 0.3, dehn: 0.5, griff: 0.6, wabbel: 100, wdaempf: 11, wstark: 0.2 },
+  haut_orbeez: { tief: 0.75, tau: 0.6, sofort: 0.35, radius: 0.33, feder: 120, daempf: 8, netz: 60, merk: 1.5, zurueck: 1.5, fliess: 0.5, wulst: 0.4, dehn: 0.5, griff: 0.7, wabbel: 90, wdaempf: 6, wstark: 0.5 },
   clear: { tief: 0.88, tau: 0.6, sofort: 0.25, radius: 0.3, feder: 90, daempf: 17, netz: 70, merk: 7, zurueck: 0.75, fliess: 5, wulst: 0.3, dehn: 1.15, griff: 0.5, wabbel: 60, wdaempf: 7, wstark: 0.5 },
   cloud: { tief: 0.85, tau: 0.5, sofort: 0.35, radius: 0.33, feder: 110, daempf: 21, netz: 25, merk: 8, zurueck: 0.16, fliess: 0.8, wulst: 0.06, dehn: 0.85, griff: 0.48, wabbel: 80, wdaempf: 11, wstark: 0.25 },
   butter: { tief: 0.85, tau: 0.8, sofort: 0.2, radius: 0.27, feder: 130, daempf: 22, netz: 15, merk: 11, zurueck: 0.018, fliess: 0.12, wulst: 0.24, dehn: 0.95, griff: 0.42, wabbel: 100, wdaempf: 12, wstark: 0.2 },

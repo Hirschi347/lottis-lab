@@ -7,6 +7,7 @@ export const ZEICHEN = {
   name: S('<path d="M8 40l3-11L31 9a5 5 0 0 1 8 8L19 37z"/><path d="M27 13l8 8"/>'),
   pinsel: S('<path d="M39 7L22 25M22 25c-6-3-11 1-11 7 0 4-3 6-5 6 7 5 19 3 20-6 0-3-1-5-4-7z"/>'),
   weg: S('<path d="M9 14h30M19 14V8h10v6M13 14l2 27h18l2-27M21 22v11M27 22v11"/>'),
+  glitzer: S('<path d="M20 8l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/><path d="M38 6v8M34 10h8M39 33v7M35.500 36.500h7"/>'),
   zurueck: S('<path d="M14 9L6 18l8 9"/><path d="M7 18h20a12 12 0 0 1 0 23H17"/>'),
 };
 const el = (id) => document.getElementById(id);

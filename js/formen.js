@@ -53,6 +53,8 @@ export const FORMEN = {
     const p = min(ell(x, y - 0.2, z - 0.32, 0.42, 0.2, 0.32), ell(ax - 0.2, y - 0.2, z + 0.52, 0.16, 0.18, 0.21), ell(ax - 0.6, y - 0.18, z + 0.18, 0.15, 0.18, 0.2));
     return smin(d, p, 0.05); } },
   erdnuss: { box: [1.35, 0.65, 0.7], f: (x, y, z) => { const d = smin(ell(x + 0.52, y, z, 0.68, 0.5, 0.54), ell(x - 0.56, y, z, 0.62, 0.46, 0.5), 0.35); return d + 0.018 * (sin(x * 15) * sin(atan2(y, z) * 9)); } },
+  dumpling: { box: [1.15, 0.8, 1.15], f: (x, y, z) => { // Teigtasche mit gedrehten Falten
+    const r = hypot(x, z), w = atan2(z, x), o = max(0, min(1, (y + 0.1) * 1.6)); return (smin(ell(x, y + 0.12, z, 1.0, 0.62, 1.0), ell(x, y - 0.42, z, 0.27, 0.22, 0.27), 0.3) + 0.05 * o * sin(w * 11 + r * 5) * min(1, r * 3)) * 0.85; } },
   // Slime-Haufen fürs Spielen und Slime im Glas
   haufen: { box: [1.5, 0.75, 1.5], f: (x, y, z) => { // weich gedrehter Klecks wie Softeis, unten verlaufen
     const r = hypot(x, z), w = atan2(z, x), a = 1 + 0.05 * sin(w * 3 + 1) + 0.035 * sin(w * 5 + 2);
