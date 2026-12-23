@@ -66,17 +66,19 @@ export class Labor {
   }
   ort() { return V.set(ORT.tisch.x + (this.seite === 'slime' ? -0.68 : 0.68), ORT.tisch.y + 0.014, ORT.tisch.z + 0.05).clone(); }
   // ——— Anfang und Ende ———
-  async start(seite) {
+  async start(seite, fertigesTeil = null) {
     this.raeumen(); this.seite = seite; this.g.position.copy(this.ort()); this.g.rotation.y = 0; this.zeug.slime.visible = seite !== 'slime'; this.zeug.squishy.visible = seite !== 'squishy'; this.bearbeitet = null;
     this.r = { id: 't' + Date.now().toString(36), art: seite, typ: '', farbe: '#ffffff', deko: [], name: '' };
     this.schatten = fleck(0.4, 0.34); this.schatten.position.y = 0.003; this.g.add(this.schatten);
-    this.setze(seite === 'slime' ? ['mischen', 'faerben', 'aktivator', 'addins', 'deko'] : ['typ']); await this.fahre(seite === 'slime' ? 'schuessel' : 'werk', 1.1);
+    if (fertigesTeil) { this.r = kopie(fertigesTeil); this.bearbeitet = fertigesTeil.id; this.vorher = JSON.stringify(this.r.deko); this.teilNeu(); this.setze(['deko']); } else this.setze(seite === 'slime' ? ['mischen', 'faerben', 'aktivator', 'addins', 'deko'] : ['typ']); await this.fahre(seite === 'slime' ? 'schuessel' : 'werk', 1.1);
   }
-  async bearbeite(r) { await this.start(r.art); this.r = kopie(r); this.bearbeitet = r.id; this.teilNeu(); this.setze(['deko']); }
+  bearbeite(r) { return this.start(r.art, r); }
   setze(s) { this.schritte = s; this.i = 0; this.zeige(); }
-  raeumen() { this.teil?.weg(); this.teil = null; this.g.clear(); this.regen = []; this.schuessel = this.form3 = this.suppe = this.loeffel = null; this.halt = null; this.pinsel = false; this.modus = null; this.zug = null; this.topf = null; this.probe = null; this.zeug.slime.visible = this.zeug.squishy.visible = true; }
+  raeumen() { this.probe?.forEach((t) => t.weg()); this.teil?.weg(); this.teil = null; this.g.clear(); this.regen = []; this.schuessel = this.form3 = this.suppe = this.loeffel = null; this.halt = null; this.pinsel = false; this.modus = null; this.zug = null; this.topf = null; this.probe = null; this.zeug.slime.visible = this.zeug.squishy.visible = true; }
   get schritt() { return this.schritte[this.i]; }
-  zeige() { ui.leer(); this.halt = null; this.pinsel = false; this.modus = null; ui.links(knopf('regal', 'Zurück zum Regal', async () => { if (this.i > 0 && !(await ui.frage('weg'))) return; this.raeumen(); this.zumRegal(); }, 'hell')); this['s_' + this.schritt](); }
+  zeige() { ui.leer(); this.halt = null; this.pinsel = false; this.modus = null; ui.links(knopf('regal', 'Zurück zum Regal', () => this.heim(), 'hell')); this['s_' + this.schritt](); }
+  get geaendert() { return JSON.stringify(this.r.deko) !== this.vorher; }
+  async heim() { if (this.geht) return; this.geht = true; try { if ((this.i > 0 || (this.bearbeitet && this.geaendert)) && !(await ui.frage('weg'))) return; while (this.beschaeftigt || this.fl) await lauf(0.1, () => {}); this.raeumen(); this.zumRegal(); } finally { this.geht = false; } }
   weiterKnopf(an = true, fn = () => this.weiter()) { const letzt = this.i === this.schritte.length - 1 && this.schritt === 'deko'; ui.rechts(knopf(letzt ? 'fertig' : 'weiter', letzt ? 'Fertig' : 'Weiter', () => { if (this.beschaeftigt) return; klang('knopf'); fn(); }, an ? 'gross puls' : 'gross aus')); }
   async weiter() { if (this.i < this.schritte.length - 1) { this.i++; this.zeige(); return; }
     this.beschaeftigt = true; ui.leer(); const t = this.teil; this.funken.los(this.welt(0, 1.2, 0), 40, 0.7); klang('fertig'); t.weich.stups(0, 0, -3); await lauf(0.7, (p) => { t.g.position.y = Math.sin(p * Math.PI) * 0.16; }); const ort = this.welt(0, 0, 0); const r = this.r, alt = this.bearbeitet; this.beschaeftigt = false; this.raeumen(); this.fertig(r, alt, ort); }
