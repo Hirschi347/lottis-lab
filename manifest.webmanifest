@@ -1,0 +1,2 @@
+{ "name": "Lottis Lab", "short_name": "Lottis Lab", "description": "Squishies und Slimes selber machen und damit spielen", "lang": "de", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "any", "background_color": "#ffe3ec", "theme_color": "#ffe3ec",
+  "icons": [ { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }
